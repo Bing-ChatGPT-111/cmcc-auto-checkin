@@ -1,0 +1,35 @@
+name: CMCC Auto Check-in
+
+on:
+  schedule:
+    - cron: '23 0 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run only (check status, no actions)'
+        type: boolean
+        default: false
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install requests
+      - name: Run check-in
+        env:
+          CMCC_APP_TOKEN: ${{ secrets.CMCC_APP_TOKEN }}
+          CMCC_PHONE: ${{ secrets.CMCC_PHONE }}
+          CMCC_PROVINCE_CODE: ${{ secrets.CMCC_PROVINCE_CODE }}
+          CMCC_CITY_CODE: ${{ secrets.CMCC_CITY_CODE }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python3 cmcc_sign.py --dry-run
+          else
+            python3 cmcc_sign.py --tasks --games --wed --delay 1800
+          fi
